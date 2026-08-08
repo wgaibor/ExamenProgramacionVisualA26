@@ -21,6 +21,7 @@ import javafx.concurrent.Task;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -98,13 +99,9 @@ public class PersonajeController {
             System.out.println("Fallo el consumo de webservices");
             // TODO ACTIVIDAD 5: Mostrar un mensaje visual de error al usuario (no solo en consola).
             // Pistas:
-            //   1. Usa el Label "statusMessageLabel" que ya existe en el FXML (fx:id="statusMessageLabel").
-            //   2. Ponle un texto claro, ej: "No se pudieron cargar los personajes. Intenta de nuevo."
-            //   3. Hazlo visible: statusMessageLabel.setVisible(true) y statusMessageLabel.setManaged(true).
-            //   4. Como este callback ya corre en el hilo de JavaFX (setOnFailed lo garantiza), puedes
-            //      modificar el Label directamente aquí, sin necesidad de Platform.runLater.
-            //   5. (Opcional) Oculta el mensaje automáticamente después de unos segundos, o cuando
-            //      el usuario intente cargar de nuevo con éxito.
+            //   1. Llama a showAlert("Error", "Hubo un problema al momento de consumir el ws").
+            //   2. Si el método showAlert todavía no existe en esta clase, créalo: debe recibir un
+            //      título y un mensaje, y mostrarlos con un Alert(Alert.AlertType.INFORMATION).
         });
 
         Thread thread = new Thread(loadTask);
@@ -141,14 +138,18 @@ public class PersonajeController {
 
     @FXML
     private void handleRandom() {
-        // TODO ACTIVIDAD 4: Mostrar el diálogo de detalles de un personaje elegido al azar.
+        // TODO ACTIVIDAD 4: Obtener un personaje aleatorio desde la API y mostrarlo en pantalla.
         // Pistas:
-        //   1. Usa la lista ya cargada en memoria: "currentCharactersLists". Si está vacía, no hagas nada
-        //      (o muestra un mensaje pidiendo esperar a que carguen personajes).
-        //   2. Genera un índice aleatorio válido, por ejemplo con
-        //      new java.util.Random().nextInt(currentCharactersLists.size()).
-        //   3. Obtén el personaje en ese índice y llama a showCharacterDetails(personajeAleatorio)
-        //      (el mismo método que abre el diálogo de la Actividad 1).
+        //   1. Limpia el contenedor de personajes y muestra el indicador de carga.
+        //   2. En un Task<Personaje> en segundo plano, genera un ID aleatorio entre 1 y 1182
+        //      (por ejemplo new Random().nextInt(1182) + 1) y llama a
+        //      simpsonsService.getCharacterById(randomId).get() para obtener el personaje.
+        //   3. En setOnSucceeded: oculta el indicador de carga, limpia el contenedor, y si el
+        //      personaje no es null, limpia "currentCharactersLists", agrégalo y muéstralo con
+        //      displayCharacter(character). Si es null, muestra una alerta de error.
+        //   4. En setOnFailed: oculta el indicador de carga, limpia el contenedor y muestra una
+        //      alerta indicando problemas de conexión.
+        //   5. Recuerda iniciar el Task en un Thread daemon (thread.setDaemon(true); thread.start();).
     }
 
     private void showLoadingIndicator() {
@@ -473,4 +474,15 @@ public class PersonajeController {
         return sb.toString().trim();
     }
 
+    private void showAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private void clearCharacterContainer() {
+        charactersContainer.getChildren().clear();
+    }
 }
